@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Smile Dental Clinic Assistant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+    
+    <style>
+        :root {
+            --wa-bg: #0b141a;
+            --wa-header: #1f2c34;
+            --wa-incoming: #202c33;
+            --wa-outgoing: #005c4b;
+            --wa-accent: #00a884;
+            --wa-text-main: #e9edef;
+            --wa-text-muted: #8696a0;
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-main); -webkit-tap-highlight-color: transparent; }
+        body, html { background-color: #111b21; height: 100%; width: 100%; overflow: hidden; position: fixed; }
+
+        .app-container {
+            display: flex; flex-direction: column; height: 100%; width: 100%;
+            max-width: 500px; margin: 0 auto; background-color: var(--wa-bg); position: relative;
+            box-shadow: 0 0 30px rgba(0,0,0,0.5);
+        }
+
+        .header { background-color: var(--wa-header); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; z-index: 10; }
+        .header-left { display: flex; align-items: center; gap: 12px; }
+        .avatar { width: 42px; height: 42px; background: linear-gradient(135deg, #00a884, #005c4b); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+        .bot-meta h1 { font-size: 16px; font-weight: 600; color: #fff; }
+        .bot-meta p { font-size: 12px; color: var(--wa-accent); font-weight: 500; }
+
+        .chat-body {
+            flex: 1; overflow-y: auto; padding: 16px;
+            background-image: linear-gradient(rgba(11, 20, 26, 0.96), rgba(11, 20, 26, 0.96)), url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-blend-mode: overlay; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth;
+        }
+
+        .msg-row { display: flex; width: 100%; animation: fadeIn 0.3s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .incoming { justify-content: flex-start; }
+        .outgoing { justify-content: flex-end; }
+        .bubble { max-width: 85%; padding: 10px 14px; border-radius: 12px; font-size: 15px; line-height: 1.5; position: relative; }
+        .incoming .bubble { background: var(--wa-incoming); color: var(--wa-text-main); border-top-left-radius: 2px; }
+        .outgoing .bubble { background: var(--wa-outgoing); color: #fff; border-top-right-radius: 2px; }
+
+        .bottom-area { background-color: var(--wa-header); padding: 15px 0; box-shadow: 0 -3px 10px rgba(0,0,0,0.3); }
+        .options-container {
+            display: flex; overflow-x: auto; padding: 0 16px 5px 16px; gap: 12px;
+            scrollbar-width: none; width: 100%;
+        }
+        .options-container::-webkit-scrollbar { display: none; }
+
+        .btn-chip {
+            white-space: nowrap; background: rgba(0, 168, 132, 0.1);
+            color: var(--wa-accent); border: 1.5px solid var(--wa-accent);
+            padding: 14px 28px; border-radius: 30px; font-size: 15.5px;
+            font-weight: 600; cursor: pointer;
+        }
+
+        .input-bar-container { display: flex; align-items: center; gap: 10px; padding: 0 16px; width: 100%; }
+        .input-box-wrapper { flex: 1; background-color: var(--wa-bg); border-radius: 24px; padding: 4px 18px; border: 1px solid rgba(255,255,255,0.1); }
+        .input-box-wrapper input { width: 100%; background: none; border: none; color: #fff; padding: 12px 0; outline: none; font-size: 15px; }
+        .btn-send { background: var(--wa-accent); width: 48px; height: 48px; border-radius: 50%; border: none; color: white; display: flex; align-items: center; justify-content: center; }
+
+        .modal-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); z-index: 100; display: none;
+            align-items: center; justify-content: center; padding: 20px;
+        }
+        .form-card { background: #fff; width: 100%; border-radius: 16px; overflow: hidden; color: #333; }
+        .form-header { background: var(--wa-accent); color: #fff; padding: 20px; text-align: center; }
+        .form-body { padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; font-weight: 600; }
+        .form-group input { width: 100%; padding: 11px; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; background: #f9f9f9; }
+        .form-footer { padding: 0 20px 20px 20px; display: flex; gap: 10px; }
+        .btn-form { flex: 1; padding: 14px; border-radius: 10px; border: none; font-weight: 700; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header class="header">
+            <div class="header-left">
+                <div class="avatar">🦷</div>
+                <div class="bot-meta">
+                    <h1>Smile Dental Clinic</h1>
+                    <p id="statusLabel">online</p>
+                </div>
+            </div>
+            <span class="material-icons-round" style="color: var(--wa-text-muted); cursor:pointer;" onclick="location.reload()">refresh</span>
+        </header>
+
+        <main class="chat-body" id="chatBody"></main>
+
+        <footer class="bottom-area">
+            <div id="optionsWrapper" class="options-container"></div>
+            <div id="inputFormWrapper" class="input-bar-container hidden">
+                <div class="input-box-wrapper">
+                    <input type="text" id="userInputField" placeholder="Type here...">
+                </div>
+                <button class="btn-send" id="submitBtn">
+                    <span class="material-icons-round">send</span>
+                </button>
+            </div>
+        </footer>
+
+        <div class="modal-overlay" id="formModal">
+            <div class="form-card">
+                <div class="form-header"><h2 id="formTitle">Details</h2></div>
+                <div class="form-body">
+                    <div class="form-group"><label id="lbl1">Name</label><input type="text" id="fName"></div>
+                    <div class="form-group"><label id="lbl2">Service</label><input type="text" id="fTreatment" readonly></div>
+                    <div class="form-group"><label id="lbl3">Phone</label><input type="text" id="fPhone"></div>
+                </div>
+                <div class="form-footer">
+                    <button class="btn-form" style="background:#eee" onclick="closeForm()" id="btnC">Cancel</button>
+                    <button class="btn-form" style="background:var(--wa-accent);color:#fff" onclick="finalSubmit()" id="btnS">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ADMIN_MOBILE = "916265593510";
+        const WEBSITE_URL = "https://testing-dun-six-53.vercel.app/";
+        
+        let state = { lang: null, currentStep: 'LANG', userData: { reason: '', name: '', phone: '' } };
+
+        const db = {
+            en: {
+                welcome: "Welcome to <b>Smile Dental Clinic</b>. How can I help you?",
+                mainOptions: ["📅 Appointment", "🦷 Treatments", "💰 Fees", "⏰ Timing", "📍 Address", "🌐 Website"],
+                treatments: ["Teeth Cleaning", "Root Canal Treatment", "Braces / Alignment", "Teeth Whitening", "Dental Implant"],
+                feesMsg: "Our consultation fee is standard. The exact treatment cost is determined after a checkup based on the patient's condition.",
+                timingMsg: "Mon-Sat: 10:00 AM - 8:00 PM. Sunday: Closed.",
+                addressMsg: "📍 123, Health Street, Medical Plaza, New Delhi.",
+                askName: "Type your <b>Full Name</b>:",
+                askPhone: "Type your <b>WhatsApp Number</b>:",
+                btnWeb: "Open Website",
+                formTitle: "Confirm Booking",
+                btnConfirm: "Send to WhatsApp"
+            },
+            hi: {
+                welcome: "<b>स्माइल डेंटल क्लिनिक</b> में आपका स्वागत है। मैं आपकी क्या मदद कर सकता हूँ?",
+                mainOptions: ["📅 अपॉइंटमेंट", "🦷 इलाज", "💰 फीस", "⏰ समय", "📍 पता", "🌐 वेबसाइट"],
+                treatments: ["दांतों की सफाई", "रूट कैनाल (RCT)", "ब्रेसिज़ / अलाइनमेंट", "दांत चमकाना (Whitening)", "डेंटल इम्प्लांट"],
+                feesMsg: "हमारा परामर्श शुल्क (Consultation Fee) सामान्य है। इलाज का सही खर्च डॉक्टर द्वारा मरीज के दांतों की जांच करने के बाद ही तय किया जाता है।",
+                timingMsg: "सोम-शनि: सुबह 10:00 - रात 8:00. रविवार: बंद।",
+                addressMsg: "📍 शॉप नंबर 10, मेन मार्केट, स्माइल कॉम्प्लेक्स, नई दिल्ली।",
+                askName: "अपना <b>पूरा नाम</b> लिखें:",
+                askPhone: "अपना <b>व्हाट्सएप नंबर</b> लिखें:",
+                btnWeb: "वेबसाइट खोलें",
+                formTitle: "बुकिंग कन्फर्म करें",
+                btnConfirm: "व्हाट्सएप पर भेजें"
+            }
+        };
+
+        const chatBody = document.getElementById('chatBody');
+        const optionsWrapper = document.getElementById('optionsWrapper');
+        const inputFormWrapper = document.getElementById('inputFormWrapper');
+        const userInputField = document.getElementById('userInputField');
+
+        window.onload = () => {
+            addBotMessage("Choose Language / भाषा चुनें:");
+            renderChips(["English", "हिंदी"], (choice) => {
+                state.lang = choice === "English" ? "en" : "hi";
+                addUserMessage(choice);
+                setTimeout(showMainMenu, 500);
+            });
+        };
+
+        function showMainMenu() {
+            toggleInput(false);
+            addBotMessage(db[state.lang].welcome);
+            renderChips(db[state.lang].mainOptions, (choice, idx) => {
+                addUserMessage(choice);
+                if(idx === 0) askName();
+                else if(idx === 1) {
+                    addBotMessage(state.lang === "en" ? "Select Treatment:" : "उपचार चुनें:");
+                    renderChips(db[state.lang].treatments, (t) => { addUserMessage(t); state.userData.reason = t; askName(); });
+                }
+                else if(idx === 2) { addBotMessage(db[state.lang].feesMsg); setTimeout(showMainMenu, 4000); }
+                else if(idx === 3) { addBotMessage(db[state.lang].timingMsg); setTimeout(showMainMenu, 3000); }
+                else if(idx === 4) { addBotMessage(db[state.lang].addressMsg); setTimeout(showMainMenu, 3000); }
+                else if(idx === 5) { 
+                    addBotMessage(db[state.lang].btnWeb + ":");
+                    renderChips([db[state.lang].btnWeb, "Back"], (c) => { if(c !== "Back") window.open(WEBSITE_URL, "_blank"); showMainMenu(); });
+                }
+            });
+        }
+
+        function askName() {
+            addBotMessage(db[state.lang].askName);
+            state.currentStep = 'GET_NAME';
+            toggleInput(true);
+        }
+
+        document.getElementById('submitBtn').onclick = () => {
+            const val = userInputField.value.trim();
+            if(!val) return;
+            userInputField.value = '';
+            addUserMessage(val);
+            if(state.currentStep === 'GET_NAME') {
+                state.userData.name = val;
+                addBotMessage(db[state.lang].askPhone);
+                state.currentStep = 'GET_PHONE';
+            } else {
+                state.userData.phone = val;
+                toggleInput(false);
+                openForm();
+            }
+        };
+
+        function openForm() {
+            document.getElementById('fName').value = state.userData.name;
+            document.getElementById('fTreatment').value = state.userData.reason || "General Checkup";
+            document.getElementById('fPhone').value = state.userData.phone;
+            document.getElementById('formTitle').innerText = db[state.lang].formTitle;
+            document.getElementById('btnS').innerText = db[state.lang].btnConfirm;
+            document.getElementById('formModal').style.display = 'flex';
+        }
+
+        function finalSubmit() {
+            const msg = `Smile Dental Lead:\nName: ${state.userData.name}\nPhone: ${state.userData.phone}\nReason: ${state.userData.reason || "Checkup"}`;
+            window.open(`https://wa.me/${ADMIN_MOBILE}?text=${encodeURIComponent(msg)}`);
+            closeForm();
+            showMainMenu();
+        }
+
+        function closeForm() { document.getElementById('formModal').style.display = 'none'; }
+
+        function renderChips(arr, callback) {
+            optionsWrapper.innerHTML = '';
+            arr.forEach((text, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-chip';
+                btn.innerText = text;
+                btn.onclick = () => callback(text, i);
+                optionsWrapper.appendChild(btn);
+            });
+        }
+
+        function toggleInput(show) {
+            if(show) { inputFormWrapper.classList.remove('hidden'); optionsWrapper.classList.add('hidden'); userInputField.focus(); }
+            else { inputFormWrapper.classList.add('hidden'); optionsWrapper.classList.remove('hidden'); }
+        }
+
+        function addBotMessage(text) {
+            const div = document.createElement('div');
+            div.className = 'msg-row incoming';
+            div.innerHTML = `<div class="bubble">${text}</div>`;
+            chatBody.appendChild(div);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+
+        function addUserMessage(text) {
+            const div = document.createElement('div');
+            div.className = 'msg-row outgoing';
+            div.innerHTML = `<div class="bubble">${text}</div>`;
+            chatBody.appendChild(div);
+            chatBody.scrollTop = chatBody.scrollHeight;
+        }
+    </script>
+</body>
+</html>
